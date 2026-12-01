@@ -6,7 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from arc.core.config import ARTIFACTS_DIR, DB_PATH, ROOT
+from arc.core.config import ARTIFACTS_DIR, ROOT
+from arc.db import engine
 from arc.ml.bundle import read_bundle
 from arc.ml.feature_engineering import FEATURE_COLUMNS, engineer_features
 from arc.ml.tiers import MIN_CAREER_GAMES, calculate_outcome_tier, calculate_tier_probabilities
@@ -30,7 +31,7 @@ def bundle() -> dict:
 
 @pytest.fixture(scope="module")
 def db():
-    connection = sqlite3.connect(DB_PATH)
+    connection = sqlite3.connect(engine.url.database)
     yield connection
     connection.close()
 

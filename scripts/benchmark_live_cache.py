@@ -11,6 +11,8 @@ from typing import Any, NamedTuple
 
 import redis
 
+from arc.services.prediction import cache_namespace_for
+
 API = "/api/v1"
 WARMUP_REQUESTS = 3
 ENV_FILE = Path(__file__).resolve().parents[1] / ".env"
@@ -37,12 +39,6 @@ def fetch(base_url: str, path: str) -> tuple[float, Any]:
     with urllib.request.urlopen(request, timeout=60) as response:
         body = response.read()
     return (time.perf_counter() - start) * 1000, json.loads(body)
-
-
-def cache_namespace(model_card: dict[str, Any]) -> str:
-    fingerprint = str(model_card.get("dataset_fingerprint") or "")[:16]
-    version = str(model_card.get("model_version") or "unknown")
-    return f"{fingerprint}-{version}".strip("-")
 
 
 def build_targets(base_url: str, namespace: str, prospects: int, seed: int) -> list[Target]:
@@ -87,7 +83,7 @@ def main() -> None:
     else:
         print("WARNING: no REDIS_URL, so first requests are not guaranteed misses. Treat the results as unverified.\n")
     _, model_card = fetch(base_url, f"{API}/models/metadata")
-    targets = build_targets(base_url, cache_namespace(model_card), args.prospects, args.seed)
+    targets = build_targets(base_url, cache_namespace_for(model_card), args.prospects, args.seed)
     misses: dict[str, list[float]] = defaultdict(list)
     hits: dict[str, list[float]] = defaultdict(list)
     for target in targets:

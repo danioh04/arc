@@ -20,8 +20,7 @@ def health_check(
     db: Annotated[Session, Depends(get_db)],
 ):
     try:
-        result = db.execute(text("SELECT 1 FROM players LIMIT 1"))
-        db_connected = result.scalar() == 1
+        db_connected = db.execute(text("SELECT 1")).scalar() == 1
     except Exception:  # noqa: BLE001
         db_connected = False
     models_ready = prediction_service.is_loaded and similarity_service.is_loaded

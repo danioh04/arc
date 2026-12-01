@@ -11,8 +11,10 @@ from arc.services.prediction import prediction_service
 def build_big_board(db: Session, draft_year: int) -> list[BigBoardItem]:
     candidates: list[tuple[Player, CollegeStats, int]] = []
     for player in drafted_players(db, draft_year):
-        assert player.draft_pick is not None
-        candidates.append((player, latest_season(player), player.draft_pick.overall_pick))
+        draft_pick = player.draft_pick
+        if draft_pick is None:
+            continue
+        candidates.append((player, latest_season(player), draft_pick.overall_pick))
     predictions = prediction_service.predict_batch([player for player, _, _ in candidates])
     ranked = sorted(
         zip(candidates, predictions, strict=True),

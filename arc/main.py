@@ -20,14 +20,13 @@ logger = logging.getLogger(__name__)
 
 def warmup() -> None:
     init_cache()
+    bundle = None
     try:
         bundle = read_bundle(config.ARTIFACTS_DIR)
     except FileNotFoundError as error:
         logger.warning(f"{error} Predictions are unavailable until the pipeline has run.")
-        bundle = None
     except Exception:
         logger.exception("Failed to read the model bundle")
-        bundle = None
     if bundle is not None:
         prediction_service.load(bundle)
         similarity_service.load(bundle)

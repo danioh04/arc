@@ -37,6 +37,11 @@ class Projection(NamedTuple):
     bust_risk: float
 
 
+def cache_namespace_for(model_card: dict) -> str:
+    fingerprint = str(model_card.get("dataset_fingerprint") or "")[:16]
+    return f"{fingerprint}-{model_card.get('model_version') or 'unknown'}".strip("-")
+
+
 class PredictionService:
     def __init__(self) -> None:
         self.regressor: Any = None
@@ -55,14 +60,16 @@ class PredictionService:
 
     @property
     def cache_namespace(self) -> str:
-        fingerprint = str(self.model_card.get("dataset_fingerprint") or "")[:16]
-        return f"{fingerprint}-{self.model_version}".strip("-")
+        return cache_namespace_for(self.model_card)
 
     def load(self, bundle: dict) -> None:
         try:
             regressor = bundle["regressor"]
-            residuals = np.asarray(bundle["residuals"], dtype=float)
-            boundaries = [float(value) for value in bundle["model_card"]["label_spec"]["tier_boundaries"]]
+            model_card = bundle["model_card"]
+            if list(model_card["feature_names"]) != FEATURE_COLUMNS:
+                raise ValueError("the model card feature order does not match FEATURE_COLUMNS")
+            residuals = np.sort(np.asarray(bundle["residuals"], dtype=float))
+            boundaries = [float(value) for value in model_card["label_spec"]["tier_boundaries"]]
         except (KeyError, TypeError, ValueError):
             logger.exception("Model bundle is missing the prediction contract; predictions are unavailable.")
             return
@@ -73,7 +80,7 @@ class PredictionService:
         self.residuals = residuals
         self.calibration_sigma = sigma
         self.tier_boundaries = boundaries
-        self.model_card = bundle["model_card"]
+        self.model_card = model_card
         self.regressor = regressor
         logger.info("PredictionService: model bundle loaded (regressor, calibration, model card).")
 
