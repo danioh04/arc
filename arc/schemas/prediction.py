@@ -34,6 +34,7 @@ class PredictionResponse(BaseModel):
 
 
 class PlayerComp(BaseModel):
+    prospect_id: UUID | None = Field(None, description="Prospect UUID, so a comp can open its profile")
     player_name: str = Field(..., description="Historical comparison player name")
     draft_year: int | None = Field(None, description="Year player was drafted")
     overall_pick: int | None = Field(None, description="Pick number drafted at")

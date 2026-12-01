@@ -1,5 +1,6 @@
 import logging
 from typing import Any
+from uuid import UUID
 
 import numpy as np
 import pandas as pd
@@ -67,7 +68,13 @@ class SimilarityService:
             if query_id and self.player_ids[row] == query_id:
                 continue
             similarity = float(np.clip(1.0 - distance, 0.0, 1.0))
-            comps.append(PlayerComp(**self.records[row], similarity_score=round(similarity, 3)))
+            comps.append(
+                PlayerComp(
+                    **self.records[row],
+                    similarity_score=round(similarity, 3),
+                    prospect_id=UUID(self.player_ids[row]),
+                )
+            )
             if len(comps) >= k:
                 break
         return comps
